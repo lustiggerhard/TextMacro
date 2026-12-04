@@ -6,3 +6,8 @@ obj/
 *.suo
 *.pdb
 publish/
+
+# Claude Code
+CLAUDE.md
+claude.md
+.claude/
