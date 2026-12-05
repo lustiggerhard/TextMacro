@@ -1,13 +1,14 @@
 # N24_TextMacros
 
 Text-Expander für Windows im Stil von PhraseExpress: Tray-Anwendung mit Autotext-Kürzeln, globalen Hotkeys,
-Popup mit Suche, Phrasenverwaltung (Baum mit Drag und Drop) und PhraseExpress-kompatiblen Makros.
+Phrasenliste per Tray-Klick, Phrasenverwaltung (Baum mit Drag und Drop) und PhraseExpress-kompatiblen Makros.
 VB.NET, WinForms, .NET 10.
 
 ## Funktionen
 
-- Autotext: Kürzel (z. B. `;mfg`) werden beim Tippen ersetzt, optional sofort ohne Trennzeichen
-- Globale Hotkeys pro Phrase, Popup-Liste mit Suche, Hotkey „Neue Phrase aus Auswahl“
+- Autotext: Kürzel (z. B. `;mfg`) werden beim Tippen ersetzt, optional sofort ohne Trennzeichen; ist ein Kürzel der Anfang eines längeren, löst es nach 700 ms ohne weitere Taste (oder sofort per Leertaste/Enter/Tab) aus
+- Linksklick auf das Tray-Icon zeigt die Liste aller Phrasen, ein Klick fügt den Text im zuvor aktiven Fenster ein
+- Globale Hotkeys pro Phrase, Hotkey für die Phrasenliste, Hotkey „Neue Phrase aus Auswahl“
 - Kürzel/Hotkeys pro Anwendung beschränkbar (exe-Name), globale Ausschlussliste
 - Markierter Text wird beim Auslösen per Hotkey in die Zwischenablage kopiert (für `{#insertclipboard}`)
 - Eingabe Taste für Taste (Standard) oder über die Zwischenablage, einstellbare Tipp-Verzögerung

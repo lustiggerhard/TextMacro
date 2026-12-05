@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Models.vb
-' Version : 1.0.5
+' Version : 1.0.6
+' Verlauf : 1.0.6 (2026-12-05) Kommentare: Popup-Liste durch Tray-Phrasenliste ersetzt
 ' Verlauf : 1.0.5 (2026-12-04) AppSettings.CopySelection
 ' Verlauf : 1.0.4 (2026-12-04) AppSettings.TypeText (Standard: Text per Tastatur tippen)
 ' Verlauf : 1.0.3 (2026-12-04) AppSettings.TypeDelayMs (Tipp-Verzoegerung)
@@ -39,7 +40,7 @@ Public Class PhraseItem
         Return False
     End Function
 
-    ' Darstellung in der Popup-Liste
+    ' Textdarstellung mit Kuerzel
     Public Overrides Function ToString() As String
         If Abbreviation <> "" Then Return Name & "   [" & Abbreviation & "]"
         Return Name
@@ -53,8 +54,9 @@ Public Class AppSettings
     Public Property RestoreClipboard As Boolean = True
     ' Phrasen Taste fuer Taste tippen statt ueber die Zwischenablage einfuegen (Standard; per {#pasteoptions -method clipboard} umschaltbar)
     Public Property TypeText As Boolean = True
-    ' Beim Ausloesen per Hotkey/Popup markierten Text zuerst in die Zwischenablage kopieren (fuer {#insertclipboard})
+    ' Beim Ausloesen per Hotkey/Phrasenliste markierten Text zuerst in die Zwischenablage kopieren (fuer {#insertclipboard})
     Public Property CopySelection As Boolean = True
+    ' Hotkey fuer die Phrasenliste (Name PopupHotkey bleibt wegen settings.json erhalten)
     Public Property PopupHotkey As String = "Ctrl+Alt+P"
     Public Property NewPhraseHotkey As String = "Ctrl+Alt+N"
     Public Property ExcludedApps As New List(Of String)

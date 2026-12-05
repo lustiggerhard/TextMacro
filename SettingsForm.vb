@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : SettingsForm.vb
-' Version : 1.3.0
+' Version : 1.3.1
+' Verlauf : 1.3.1 (2026-12-05) Beschriftung Hotkey Phrasenliste statt Popup-Hotkey
 ' Verlauf : 1.3.0 (2026-12-04) Option: Markierung vor dem Einfuegen kopieren
 ' Verlauf : 1.2.0 (2026-12-04) Option: Text tippen statt einfuegen
 ' Verlauf : 1.1.0 (2026-12-04) Tipp-Verzoegerung (ms pro Zeichen)
@@ -42,7 +43,7 @@ Friend Class SettingsForm
             tl.SetColumnSpan(c, 2)
             r += 1
         Next
-        AddRow(tl, r, "Popup-Hotkey", _hkPopup)
+        AddRow(tl, r, "Hotkey Phrasenliste", _hkPopup)
         AddRow(tl, r + 1, "Neue Phrase aus Auswahl", _hkNew)
         AddRow(tl, r + 2, "Tipp-Verzögerung (ms/Zeichen)", _numDelay)
         _numDelay.Dock = DockStyle.Left

@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : PhraseRunner.vb
-' Version : 1.0.9
+' Version : 1.0.10
+' Verlauf : 1.0.10 (2026-12-05) Kommentar: Hotkey/Phrasenliste statt Popup
 ' Verlauf : 1.0.9 (2026-12-04) Markierter Text wird beim Ausloesen per Hotkey/Popup in die Zwischenablage kopiert und bleibt dort
 ' Verlauf : 1.0.8 (2026-12-04) {#clipboard -copy/-cut} ueberschreibt die Zwischenablage dauerhaft (kein Wiederherstellen)
 ' Verlauf : 1.0.7 (2026-12-04) Zwischenablage nur unformatiert (Inserter.SetPlainText)
@@ -69,7 +70,7 @@ Friend Class PhraseRunner
         If Program.Settings.RestoreClipboard Then backup = Inserter.SnapshotClipboard()
         _clip = Inserter.ClipboardText()
         Try
-            ' Hotkey/Popup (kein Kuerzel): markierten Text in die Zwischenablage kopieren, er steht dann fuer {#insertclipboard} bereit
+            ' Hotkey/Phrasenliste (kein Kuerzel): markierten Text in die Zwischenablage kopieren, er steht dann fuer {#insertclipboard} bereit
             If Program.Settings.CopySelection AndAlso deleteChars = 0 AndAlso trailing Is Nothing AndAlso trailingVk = 0 Then
                 Dim sel = Await Inserter.TryCopySelectionAsync()
                 If sel <> "" Then

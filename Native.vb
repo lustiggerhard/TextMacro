@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Native.vb
-' Version : 1.1.5
+' Version : 1.2.0
+' Verlauf : 1.2.0 (2026-12-05) ClassNameOf, IsWindow, IsAppWindow (Ziel-Fenster fuer das Tray-Menue ermitteln)
 ' Verlauf : 1.1.5 (2026-12-04) TypeDelayMs: Pause pro Zeichen/Taste beim Tippen und bei Cursor-Schritten
 ' Verlauf : 1.1.4 (2026-12-04) Tippen in kleinen Bloecken mit Pausen, nach Enter/Tab laengere Pause (Outlook/Word verschluckte Tasten)
 ' Verlauf : 1.1.3 (2026-12-04) ReleaseModifiers: gehaltene Strg/Umschalt/Alt/Win per Key-Up freigeben
@@ -111,6 +112,14 @@ Friend Module Native
     End Function
 
     <DllImport("user32.dll")>
+    Friend Function IsWindow(hWnd As IntPtr) As Boolean
+    End Function
+
+    <DllImport("user32.dll", EntryPoint:="GetClassNameW", CharSet:=CharSet.Unicode)>
+    Friend Function GetClassName(hWnd As IntPtr, lpClassName As StringBuilder, nMaxCount As Integer) As Integer
+    End Function
+
+    <DllImport("user32.dll")>
     Friend Function GetWindowThreadProcessId(hWnd As IntPtr, ByRef lpdwProcessId As UInteger) As UInteger
     End Function
 
@@ -185,6 +194,27 @@ Friend Module Native
         Catch
             Return ""
         End Try
+    End Function
+
+    ' Fensterklasse eines Fensters, "" bei Fehler
+    Friend Function ClassNameOf(hwnd As IntPtr) As String
+        Dim sb As New StringBuilder(256)
+        If GetClassName(hwnd, sb, sb.Capacity) = 0 Then Return ""
+        Return sb.ToString()
+    End Function
+
+    ' Fensterklassen der Windows-Shell (Taskleiste, Infobereich, Startmenue, Desktop): kein Ziel fuer das Einfuegen
+    Private ReadOnly ShellClasses As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+        "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
+        "XamlExplorerHostIslandWindow", "Windows.UI.Core.CoreWindow", "Progman", "WorkerW"}
+
+    ' True = Fenster ist gueltig, gehoert nicht zu TextMacros und nicht zur Windows-Shell
+    Friend Function IsAppWindow(hwnd As IntPtr) As Boolean
+        If hwnd = IntPtr.Zero OrElse Not IsWindow(hwnd) Then Return False
+        Dim pid As UInteger
+        GetWindowThreadProcessId(hwnd, pid)
+        If CInt(pid) = Environment.ProcessId Then Return False
+        Return Not ShellClasses.Contains(ClassNameOf(hwnd))
     End Function
 
     Friend Function ForegroundIsOwnProcess() As Boolean

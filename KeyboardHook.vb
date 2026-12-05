@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : KeyboardHook.vb
-' Version : 1.1.0
+' Version : 1.3.0
+' Verlauf : 1.3.0 (2026-12-05) Wartendes Kuerzel (Anfang eines laengeren) loest nach PendingDelayMs ohne weitere Eingabe aus
+' Verlauf : 1.2.0 (2026-12-05) Sofort-Modus: Kuerzel, das Anfang eines laengeren Kuerzels ist, wartet auf Leertaste/Enter/Tab bzw. die Vervollstaendigung des laengeren Kuerzels
 ' Verlauf : 1.1.0 (2026-12-04) BlockUntil: echte (nicht injizierte) Modifier-Tasten waehrend einer Phrasenausfuehrung unterdrueckt (gehaltene Tasten wiederholen sich sonst und verfaelschen Home/Pfeiltasten)
 ' Verlauf : 1.0.0 (2026-12-04) Erstversion
 ' ==============================================================================
@@ -18,6 +20,12 @@ Friend Class KeyboardHook
     Private ReadOnly _proc As Native.LowLevelKeyboardProc
     Private ReadOnly _buf As New StringBuilder()
 
+    ' Wartezeit in ms, nach der ein wartendes Kuerzel (Anfang eines laengeren Kuerzels) ohne weitere Eingabe ausloest
+    Private Const PendingDelayMs As Integer = 700
+    Private ReadOnly _pendingTimer As New System.Windows.Forms.Timer() With {.Interval = PendingDelayMs}
+    ' Kuerzel, das gerade auf die Wartezeit oder ein laengeres Kuerzel wartet
+    Private _pendingKey As String
+
     ' Bis zu diesem Tick (Environment.TickCount64) werden echte Modifier-Tasten verworfen; 0 = aus
     Friend Shared BlockUntil As Long
 
@@ -31,6 +39,7 @@ Friend Class KeyboardHook
 
     Public Sub New()
         _proc = New Native.LowLevelKeyboardProc(AddressOf HookProc)
+        AddHandler _pendingTimer.Tick, AddressOf OnPendingTick
     End Sub
 
     Public Sub Install()
@@ -43,7 +52,23 @@ Friend Class KeyboardHook
     End Sub
 
     Public Sub ClearBuffer()
+        _pendingTimer.Stop()
+        _pendingKey = Nothing
         _buf.Clear()
+    End Sub
+
+    ' Wartezeit abgelaufen: wartendes Kuerzel ausloesen, falls der Puffer unveraendert darauf endet
+    Private Sub OnPendingTick(sender As Object, e As EventArgs)
+        _pendingTimer.Stop()
+        Dim k = _pendingKey
+        _pendingKey = Nothing
+        If k Is Nothing OrElse Not Enabled OrElse Suspended Then Return
+        If Not _buf.ToString().EndsWith(k, StringComparison.OrdinalIgnoreCase) Then Return
+        Dim item As PhraseItem = Nothing
+        If Abbreviations.TryGetValue(k, item) Then
+            _buf.Clear()
+            RaiseEvent Expand(item, k.Length, Nothing, 0)
+        End If
     End Sub
 
     Private Shared Function IsModifierVk(vk As Integer) As Boolean
@@ -77,6 +102,11 @@ Friend Class KeyboardHook
     End Function
 
     Private Sub ProcessKey(vk As Integer, scan As Integer)
+        ' Jede Taste ausser Modifier/Lock bricht die laufende Wartezeit ab (wird bei Bedarf neu gestartet)
+        If Not (IsModifierVk(vk) OrElse vk = &H14 OrElse vk = &H90 OrElse vk = &H91) Then
+            _pendingTimer.Stop()
+            _pendingKey = Nothing
+        End If
         Select Case vk
             Case &H10, &H11, &H12, &HA0 To &HA5, &H5B, &H5C, &H14, &H90, &H91
                 ' Modifier und Lock-Tasten
@@ -131,7 +161,8 @@ Friend Class KeyboardHook
     End Sub
 
     Private Function TryExpandOnDelimiter(delim As String, vk As Integer) As Boolean
-        If Immediate OrElse _buf.Length = 0 Then Return False
+        ' Im Sofort-Modus nur fuer wartende Kuerzel relevant (Kuerzel mit laengerem Kuerzel als Fortsetzung)
+        If _buf.Length = 0 Then Return False
         Dim item As PhraseItem = Nothing
         If Abbreviations.TryGetValue(_buf.ToString(), item) Then
             Dim n = _buf.Length + 1
@@ -151,6 +182,15 @@ Friend Class KeyboardHook
             End If
         Next
         If best IsNot Nothing Then
+            ' Existiert ein laengeres Kuerzel, das mit diesem beginnt, wird gewartet (Ausloesen per Leertaste/Enter/Tab oder Vervollstaendigung)
+            Dim b = best
+            If Abbreviations.Keys.Any(Function(k) k.Length > b.Length AndAlso k.StartsWith(b, StringComparison.OrdinalIgnoreCase)) Then
+                ' Wartezeit starten: ohne weitere Taste loest das kuerzere Kuerzel danach aus
+                _pendingKey = best
+                _pendingTimer.Stop()
+                _pendingTimer.Start()
+                Return
+            End If
             Dim item = Abbreviations(best)
             _buf.Clear()
             RaiseEvent Expand(item, best.Length, Nothing, 0)
@@ -158,6 +198,7 @@ Friend Class KeyboardHook
     End Sub
 
     Public Sub Dispose() Implements IDisposable.Dispose
+        _pendingTimer.Dispose()
         If _hook <> IntPtr.Zero Then
             Native.UnhookWindowsHookEx(_hook)
             _hook = IntPtr.Zero

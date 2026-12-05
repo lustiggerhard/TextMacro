@@ -1,7 +1,11 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : TrayContext.vb
-' Version : 1.0.4
+' Version : 1.2.1
+' Verlauf : 1.2.1 (2026-12-05) Tooltip: Liste statt Popup
+' Verlauf : 1.2.0 (2026-12-05) Alte Popup-Liste (PopupForm) und Menuepunkt "Phrasenliste oeffnen" entfernt; der Popup-Hotkey zeigt die Tray-Phrasenliste
+' Verlauf : 1.1.1 (2026-12-05) Tray-Menue: flache Liste aller Phrasen ohne Ordner-Untermenues, keine Filterung nach Anwendung
+' Verlauf : 1.1.0 (2026-12-05) Linksklick auf das Tray-Icon zeigt die Phrasenliste als Menue (Klick fuegt den Text im zuvor aktiven Fenster ein); Doppelklick entfernt
 ' Verlauf : 1.0.4 (2026-12-04) Modifier-Sperre nach der Ausfuehrung aufheben
 ' Verlauf : 1.0.3 (2026-12-04) Anwendungsbindung (AllowedApps) fuer Kuerzel und Hotkeys
 ' Verlauf : 1.0.2 (2026-12-04) Popup-Fehlerbehandlung, Hotkey im Tray-Tooltip
@@ -11,7 +15,7 @@
 Imports System.Drawing.Drawing2D
 Imports Microsoft.Win32
 
-' Tray-Anwendung: Icon, Menü, globale Hotkeys, Autotext-Hook, Popup
+' Tray-Anwendung: Icon, Menü, globale Hotkeys, Autotext-Hook, Phrasenliste
 Friend Class TrayContext
     Inherits ApplicationContext
 
@@ -29,16 +33,17 @@ Friend Class TrayContext
     Private ReadOnly _miAuto As ToolStripMenuItem
     Private ReadOnly _miImmediate As ToolStripMenuItem
     Private ReadOnly _miStartup As ToolStripMenuItem
-    Private _popup As PopupForm
     Private _manager As Form1
     Private _busy As Boolean
+    ' Zuletzt aktives Fenster einer fremden Anwendung (Ziel fuer das Tray-Menue)
+    Private _lastTarget As IntPtr
+    Private ReadOnly _targetTimer As New System.Windows.Forms.Timer() With {.Interval = 150}
 
     Public Sub New()
         Dim h = _ui.Handle   ' Handle erzwingen, damit BeginInvoke funktioniert
 
         Dim menu As New ContextMenuStrip()
         menu.Items.Add("Phrasen verwalten …", Nothing, Sub() ShowManager())
-        menu.Items.Add("Phrasenliste öffnen", Nothing, Sub() ShowPopup())
         menu.Items.Add(New ToolStripSeparator())
         _miAuto = New ToolStripMenuItem("Autotext aktiv")
         _miImmediate = New ToolStripMenuItem("Sofort expandieren")
@@ -62,7 +67,17 @@ Friend Class TrayContext
         menu.Items.Add("Beenden", Nothing, Sub() ExitApp())
 
         _notify = New NotifyIcon() With {.Icon = AppIcon, .Text = "TextMacros", .ContextMenuStrip = menu, .Visible = True}
-        AddHandler _notify.DoubleClick, Sub() ShowManager()
+        ' Linksklick: Phrasenliste als Menue anzeigen (Verwalten ueber das Kontextmenue)
+        AddHandler _notify.MouseUp, Sub(sender, e)
+                                        If e.Button = MouseButtons.Left Then ShowPhraseMenu()
+                                    End Sub
+
+        ' Aktives Fremdfenster laufend merken, da der Klick auf das Tray-Icon den Fokus auf die Taskleiste legt
+        AddHandler _targetTimer.Tick, Sub()
+                                          Dim w = Native.GetForegroundWindow()
+                                          If Native.IsAppWindow(w) Then _lastTarget = w
+                                      End Sub
+        _targetTimer.Start()
 
         AddHandler _hook.Expand, AddressOf OnExpand
         AddHandler _hk.HotkeyPressed, AddressOf OnHotkey
@@ -112,7 +127,7 @@ Friend Class TrayContext
         _miAuto.Checked = s.AutotextEnabled
         _miImmediate.Checked = s.ExpandImmediately
         _miStartup.Checked = IsAutostart()
-        Dim tip = "TextMacros  Popup: " & s.PopupHotkey & "  Neu: " & s.NewPhraseHotkey
+        Dim tip = "TextMacros  Liste: " & s.PopupHotkey & "  Neu: " & s.NewPhraseHotkey
         If tip.Length > 120 Then tip = tip.Substring(0, 120)
         _notify.Text = tip
 
@@ -157,7 +172,7 @@ Friend Class TrayContext
     Private Sub OnHotkey(id As Integer)
         Select Case id
             Case 1
-                ShowPopup()
+                ShowPhraseMenu()
             Case 2
                 NewPhraseFromSelection()
             Case Else
@@ -166,16 +181,47 @@ Friend Class TrayContext
         End Select
     End Sub
 
-    Private Sub ShowPopup()
+    ' Flache Liste aller Phrasen (ohne Ordner, ohne Filter) am Mauszeiger anzeigen
+    Private Sub ShowPhraseMenu()
         Try
-            If _popup Is Nothing OrElse _popup.IsDisposed Then
-                _popup = New PopupForm()
-                AddHandler _popup.PhraseChosen, AddressOf OnPhraseChosen
+            ' Bei Hotkey ist das Zielfenster noch im Vordergrund, beim Tray-Klick gilt das zuletzt gemerkte
+            Dim fg = Native.GetForegroundWindow()
+            If Native.IsAppWindow(fg) Then _lastTarget = fg
+            Dim target = _lastTarget
+            If Not Native.IsAppWindow(target) Then target = IntPtr.Zero
+
+            Dim m As New ContextMenuStrip() With {.ShowImageMargin = False, .Font = New Font("Segoe UI", 10.0F)}
+            AddMenuItems(m.Items, target)
+            If m.Items.Count = 0 Then
+                Dim empty = m.Items.Add("(keine Phrasen)")
+                empty.Enabled = False
             End If
-            _popup.ShowAt(Cursor.Position, Native.GetForegroundWindow())
+            ' Menue nach dem Schliessen freigeben (nach dem Click-Ereignis)
+            AddHandler m.Closed, Sub() _ui.BeginInvoke(New Action(Sub() m.Dispose()))
+
+            ' Eigenes Fenster in den Vordergrund, sonst schliesst das Menue bei Klick daneben nicht
+            Native.SetForegroundWindow(_ui.Handle)
+            m.Show(Cursor.Position)
         Catch ex As Exception
-            _notify.ShowBalloonTip(5000, "TextMacros", "Popup-Fehler: " & ex.Message, ToolTipIcon.Error)
+            _notify.ShowBalloonTip(5000, "TextMacros", "Menue-Fehler: " & ex.Message, ToolTipIcon.Error)
         End Try
+    End Sub
+
+    ' Alle Phrasen in Baumreihenfolge als einfache Eintraege (Kuerzel rechts daneben)
+    Private Sub AddMenuItems(items As ToolStripItemCollection, target As IntPtr)
+        For Each c In Program.Store.AllPhrases().ToList()
+            Dim it = c
+            Dim label = If(it.Name, "").Replace("&", "&&")
+            Dim mi As New ToolStripMenuItem(label) With {.ShortcutKeyDisplayString = it.Abbreviation}
+            AddHandler mi.Click, Sub()
+                                     If target = IntPtr.Zero Then
+                                         _notify.ShowBalloonTip(3000, "TextMacros", "Kein Zielfenster gefunden.", ToolTipIcon.Info)
+                                     Else
+                                         OnPhraseChosen(it, target)
+                                     End If
+                                 End Sub
+            items.Add(mi)
+        Next
     End Sub
 
     Private Async Sub OnPhraseChosen(item As PhraseItem, previousWindow As IntPtr)
@@ -219,6 +265,7 @@ Friend Class TrayContext
 
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing Then
+            _targetTimer.Dispose()
             _hook.Dispose()
             _hk.Dispose()
             _notify.Dispose()

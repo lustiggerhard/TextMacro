@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Version 1.3.3: Markierung in Zwischenablage, Modifier-Sperre (Home); 1.3.2: clipboard -copy/-cut ohne Wiederherstellen; 1.3.1: Zwischenablage nur unformatierter Text; 1.3.0: Standard Text tippen statt Zwischenablage; 1.2.5: Fix BC36943; 1.2.4: Einfuegen nicht mehr abgeschnitten, Tipp-Verzoegerung; 1.2.3: Tipp-Pausen (Outlook verschluckte Tasten); 1.2.2: Modifier-Tasten freigeben; 1.2.1: {#date/time/datetime -f}; 1.2.0: Hilfefenster neu, Baumhandling; 1.1.3: Anwendungsbindung, Hilfefenster, Zeilenumbruch-Normalisierung; 1.1.2: Strg+V gestaffelt; 1.1.1: Cursor-Wartezeit; 1.1.0: PhraseExpress-Makros {#...}; 1.0.4: Popup-Haertung; 1.0.3: Popup-Hotkey Ctrl+Alt+P; 1.0.2: Hotkey-Diagnose; 1.0.1 (2026-12-04): Fix Hotkeys.vb BC30203; 1.0.0: Erstversion, Tray-App im Stil von PhraseExpress -->
+    <!-- Version 1.5.2: Aufraeumen (Popup-Reste, README); 1.5.1: wartendes Kuerzel loest nach 700 ms aus; 1.5.0: alte Popup-Liste entfernt; 1.4.1: Tray-Menue flache Liste aller Phrasen; 1.4.0: Tray-Klick zeigt Phrasenliste, Sofort-Modus mit laengeren Kuerzeln; 1.3.3: Markierung in Zwischenablage, Modifier-Sperre (Home); 1.3.2: clipboard -copy/-cut ohne Wiederherstellen; 1.3.1: Zwischenablage nur unformatierter Text; 1.3.0: Standard Text tippen statt Zwischenablage; 1.2.5: Fix BC36943; 1.2.4: Einfuegen nicht mehr abgeschnitten, Tipp-Verzoegerung; 1.2.3: Tipp-Pausen (Outlook verschluckte Tasten); 1.2.2: Modifier-Tasten freigeben; 1.2.1: {#date/time/datetime -f}; 1.2.0: Hilfefenster neu, Baumhandling; 1.1.3: Anwendungsbindung, Hilfefenster, Zeilenumbruch-Normalisierung; 1.1.2: Strg+V gestaffelt; 1.1.1: Cursor-Wartezeit; 1.1.0: PhraseExpress-Makros {#...}; 1.0.4: Popup-Haertung; 1.0.3: Popup-Hotkey Ctrl+Alt+P; 1.0.2: Hotkey-Diagnose; 1.0.1 (2026-12-04): Fix Hotkeys.vb BC30203; 1.0.0: Erstversion, Tray-App im Stil von PhraseExpress -->
     <!-- Ausgabetyp: Windows-Anwendung ohne Konsolenfenster -->
     <OutputType>WinExe</OutputType>
     <!-- Zielframework -->
@@ -13,9 +13,9 @@
     <!-- Kein WinForms-Application-Framework, da eigenes Sub Main -->
     <MyType>Console</MyType>
     <!-- Build-Versionsnummern -->
-    <Version>1.3.3</Version>
-    <AssemblyVersion>1.3.3.0</AssemblyVersion>
-    <FileVersion>1.3.3.0</FileVersion>
+    <Version>1.5.2</Version>
+    <AssemblyVersion>1.5.2.0</AssemblyVersion>
+    <FileVersion>1.5.2.0</FileVersion>
     <Product>N24_TextMacros</Product>
   </PropertyGroup>
 
