@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Program.vb
-' Version : 1.0.0
+' Version : 1.0.1
+' Verlauf : 1.0.1 (2026-12-05) Theme.Init (Menue-Renderer)
 ' Verlauf : 1.0.0 (2026-12-04) Erstversion
 ' ==============================================================================
 Imports System.Threading
@@ -22,6 +23,7 @@ Friend Module Program
             Application.EnableVisualStyles()
             Application.SetCompatibleTextRenderingDefault(False)
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)
+            Theme.Init()
             Store = PhraseStore.Load()
             Settings = AppSettings.Load()
             Tray = New TrayContext()

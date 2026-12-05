@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : TrayContext.vb
-' Version : 1.2.1
+' Version : 1.3.1
+' Verlauf : 1.3.1 (2026-12-05) Haekchen im Tray-Menue (Theme.StyleMenu mit Check-Rand)
+' Verlauf : 1.3.0 (2026-12-05) Menues im neuen Design (Theme.StyleMenu)
 ' Verlauf : 1.2.1 (2026-12-05) Tooltip: Liste statt Popup
 ' Verlauf : 1.2.0 (2026-12-05) Alte Popup-Liste (PopupForm) und Menuepunkt "Phrasenliste oeffnen" entfernt; der Popup-Hotkey zeigt die Tray-Phrasenliste
 ' Verlauf : 1.1.1 (2026-12-05) Tray-Menue: flache Liste aller Phrasen ohne Ordner-Untermenues, keine Filterung nach Anwendung
@@ -43,6 +45,7 @@ Friend Class TrayContext
         Dim h = _ui.Handle   ' Handle erzwingen, damit BeginInvoke funktioniert
 
         Dim menu As New ContextMenuStrip()
+        Theme.StyleMenu(menu, True)
         menu.Items.Add("Phrasen verwalten …", Nothing, Sub() ShowManager())
         menu.Items.Add(New ToolStripSeparator())
         _miAuto = New ToolStripMenuItem("Autotext aktiv")
@@ -190,7 +193,8 @@ Friend Class TrayContext
             Dim target = _lastTarget
             If Not Native.IsAppWindow(target) Then target = IntPtr.Zero
 
-            Dim m As New ContextMenuStrip() With {.ShowImageMargin = False, .Font = New Font("Segoe UI", 10.0F)}
+            Dim m As New ContextMenuStrip()
+            Theme.StyleMenu(m)
             AddMenuItems(m.Items, target)
             If m.Items.Count = 0 Then
                 Dim empty = m.Items.Add("(keine Phrasen)")

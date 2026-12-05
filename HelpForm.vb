@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : HelpForm.vb
-' Version : 1.1.1
+' Version : 1.2.1
+' Verlauf : 1.2.1 (2026-12-05) Suchfeld mit Innenabstand (Theme.WrapInput)
+' Verlauf : 1.2.0 (2026-12-05) Neues Design (Theme), hoehere Zeilen, ohne Gitternetz
 ' Verlauf : 1.1.1 (2026-12-04) {#date}/{#time}/{#datetime} -f ergaenzt
 ' Verlauf : 1.1.0 (2026-12-04) Tabellarische Hilfe mit Gruppen, Suche, Doppelklick kopiert das Makro
 ' Verlauf : 1.0.0 (2026-12-04) Erstversion: nicht-modales Hilfefenster fuer Makros
@@ -29,29 +31,32 @@ Friend Class HelpForm
     Private Sub New()
         Text = "TextMacros – Makro-Hilfe"
         Icon = TrayContext.AppIcon
-        Font = New Font("Segoe UI", 9.5F)
-        ClientSize = New Size(820, 600)
+        Font = Theme.UiFont
+        ClientSize = New Size(860, 640)
         MinimumSize = New Size(520, 320)
         StartPosition = FormStartPosition.CenterScreen
 
         FillEntries()
 
-        Dim top As New Panel() With {.Dock = DockStyle.Top, .Height = 44, .Padding = New Padding(10, 10, 10, 6)}
-        _search.Dock = DockStyle.Fill
+        Dim top As New Panel() With {.Dock = DockStyle.Top, .Height = 62, .Padding = New Padding(16, 12, 16, 10)}
         _search.PlaceholderText = "Suchen (Makro oder Beschreibung) …"
-        top.Controls.Add(_search)
+        Dim searchBox = Theme.WrapInput(_search)
+        searchBox.Dock = DockStyle.Fill
+        top.Controls.Add(searchBox)
 
         _info.Dock = DockStyle.Bottom
-        _info.Height = 28
+        _info.Height = 34
         _info.TextAlign = ContentAlignment.MiddleLeft
-        _info.Padding = New Padding(10, 0, 0, 0)
-        _info.ForeColor = SystemColors.GrayText
+        _info.Padding = New Padding(16, 0, 0, 0)
+        _info.Tag = "muted"
         _info.Text = "Doppelklick kopiert das Makro in die Zwischenablage. Mehrere Makros lassen sich beliebig kombinieren und verschachteln."
 
         _list.Dock = DockStyle.Fill
         _list.View = View.Details
         _list.FullRowSelect = True
-        _list.GridLines = True
+        _list.GridLines = False
+        ' Hoehere Zeilen ueber eine leere Bildliste
+        _list.SmallImageList = New ImageList() With {.ImageSize = New Size(1, 30)}
         _list.HideSelection = False
         _list.ShowGroups = True
         _list.HeaderStyle = ColumnHeaderStyle.Nonclickable
@@ -66,6 +71,7 @@ Friend Class HelpForm
         _list.BringToFront()
 
         AddHandler _search.TextChanged, Sub() Fill()
+        Theme.Apply(Me)
         AddHandler _list.DoubleClick, Sub() CopySelected()
         AddHandler _list.Resize, Sub() FitColumns()
         Fill()
@@ -134,8 +140,9 @@ Friend Class HelpForm
                 _list.Groups.Add(g)
             End If
             Dim it As New ListViewItem(e.Macro) With {.Group = groups(e.Grp), .UseItemStyleForSubItems = False, .Tag = e.Macro}
-            it.Font = New Font("Consolas", 10.0F)
+            it.Font = Theme.MonoFont
             it.SubItems.Add(e.Desc)
+            it.SubItems(1).ForeColor = Theme.Muted
             _list.Items.Add(it)
         Next
         _list.EndUpdate()

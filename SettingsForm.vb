@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : SettingsForm.vb
-' Version : 1.3.1
+' Version : 1.4.1
+' Verlauf : 1.4.1 (2026-12-05) Textfelder mit Innenabstand (Theme.WrapInput)
+' Verlauf : 1.4.0 (2026-12-05) Neues Design (Theme): Abschnitte, Buttonleiste unten, Beschriftungen ueber den Feldern
 ' Verlauf : 1.3.1 (2026-12-05) Beschriftung Hotkey Phrasenliste statt Popup-Hotkey
 ' Verlauf : 1.3.0 (2026-12-04) Option: Markierung vor dem Einfuegen kopieren
 ' Verlauf : 1.2.0 (2026-12-04) Option: Text tippen statt einfuegen
@@ -13,14 +15,14 @@
 Friend Class SettingsForm
     Inherits Form
 
-    Private ReadOnly _chkAuto As New CheckBox() With {.Text = "Autotext aktiv", .AutoSize = True}
-    Private ReadOnly _chkImmediate As New CheckBox() With {.Text = "Sofort expandieren (ohne Trennzeichen)", .AutoSize = True}
-    Private ReadOnly _chkType As New CheckBox() With {.Text = "Text Taste für Taste tippen (statt Einfügen über die Zwischenablage)", .AutoSize = True}
-    Private ReadOnly _chkSel As New CheckBox() With {.Text = "Markierten Text beim Auslösen per Hotkey in die Zwischenablage kopieren", .AutoSize = True}
-    Private ReadOnly _chkRestore As New CheckBox() With {.Text = "Zwischenablage nach dem Einfügen wiederherstellen", .AutoSize = True}
+    Private ReadOnly _chkAuto As New CheckBox() With {.Text = "Autotext aktiv", .AutoSize = True, .Margin = New Padding(0, 3, 0, 3)}
+    Private ReadOnly _chkImmediate As New CheckBox() With {.Text = "Sofort expandieren (ohne Trennzeichen)", .AutoSize = True, .Margin = New Padding(0, 3, 0, 3)}
+    Private ReadOnly _chkType As New CheckBox() With {.Text = "Text Taste für Taste tippen (statt Einfügen über die Zwischenablage)", .AutoSize = True, .Margin = New Padding(0, 3, 0, 3)}
+    Private ReadOnly _chkSel As New CheckBox() With {.Text = "Markierten Text beim Auslösen per Hotkey in die Zwischenablage kopieren", .AutoSize = True, .Margin = New Padding(0, 3, 0, 3)}
+    Private ReadOnly _chkRestore As New CheckBox() With {.Text = "Zwischenablage nach dem Einfügen wiederherstellen", .AutoSize = True, .Margin = New Padding(0, 3, 0, 3)}
     Private ReadOnly _hkPopup As New HotkeyBox()
     Private ReadOnly _hkNew As New HotkeyBox()
-    Private ReadOnly _numDelay As New NumericUpDown() With {.Minimum = 0, .Maximum = 200, .Width = 70}
+    Private ReadOnly _numDelay As New NumericUpDown() With {.Minimum = 0, .Maximum = 200, .Width = 80}
     Private ReadOnly _txtExcluded As New TextBox() With {.Multiline = True, .ScrollBars = ScrollBars.Vertical, .Height = 110}
 
     Public Sub New()
@@ -30,40 +32,49 @@ Friend Class SettingsForm
         MinimizeBox = False
         ShowInTaskbar = False
         StartPosition = FormStartPosition.CenterParent
-        ClientSize = New Size(520, 510)
-        Font = New Font("Segoe UI", 9.5F)
+        ClientSize = New Size(600, 650)
+        Font = Theme.UiFont
 
-        Dim tl As New TableLayoutPanel() With {.Dock = DockStyle.Fill, .ColumnCount = 2, .Padding = New Padding(12)}
+        ' Hauptbereich: Abschnitte untereinander
+        Dim tl As New TableLayoutPanel() With {.Dock = DockStyle.Fill, .ColumnCount = 2, .Padding = New Padding(28, 14, 28, 8)}
         tl.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
         tl.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F))
 
         Dim r = 0
-        For Each c As CheckBox In New CheckBox() {_chkAuto, _chkImmediate, _chkType, _chkSel, _chkRestore}
-            tl.Controls.Add(c, 0, r)
-            tl.SetColumnSpan(c, 2)
-            r += 1
-        Next
-        AddRow(tl, r, "Hotkey Phrasenliste", _hkPopup)
-        AddRow(tl, r + 1, "Neue Phrase aus Auswahl", _hkNew)
-        AddRow(tl, r + 2, "Tipp-Verzögerung (ms/Zeichen)", _numDelay)
+        AddSection(tl, r, "Autotext")
+        AddCheck(tl, r, _chkAuto)
+        AddCheck(tl, r, _chkImmediate)
+        AddSection(tl, r, "Einfügen")
+        AddCheck(tl, r, _chkType)
+        AddCheck(tl, r, _chkSel)
+        AddCheck(tl, r, _chkRestore)
+        AddRow(tl, r, "Tipp-Verzögerung (ms/Zeichen)", _numDelay)
         _numDelay.Dock = DockStyle.Left
-        Dim lbl As New Label() With {.Text = "Ausgeschlossene Programme (eine .exe pro Zeile, z. B. keepass.exe)", .AutoSize = True, .Margin = New Padding(0, 10, 0, 2)}
-        tl.Controls.Add(lbl, 0, r + 3)
+        AddSection(tl, r, "Hotkeys")
+        AddRow(tl, r, "Phrasenliste", _hkPopup)
+        AddRow(tl, r, "Neue Phrase aus Auswahl", _hkNew)
+        AddSection(tl, r, "Ausgeschlossene Programme")
+        Dim lbl As New Label() With {.Text = "Eine .exe pro Zeile, z. B. keepass.exe", .AutoSize = True, .Tag = "muted", .Margin = New Padding(0, 0, 0, 4)}
+        tl.Controls.Add(lbl, 0, r)
         tl.SetColumnSpan(lbl, 2)
-        _txtExcluded.Dock = DockStyle.Fill
-        tl.Controls.Add(_txtExcluded, 0, r + 4)
-        tl.SetColumnSpan(_txtExcluded, 2)
+        r += 1
+        Dim exBox = Theme.WrapInput(_txtExcluded)
+        exBox.Dock = DockStyle.Fill
+        exBox.Margin = New Padding(0)
+        tl.Controls.Add(exBox, 0, r)
+        tl.SetColumnSpan(exBox, 2)
 
-        Dim ok As New Button() With {.Text = "OK", .DialogResult = DialogResult.OK, .Anchor = AnchorStyles.Bottom Or AnchorStyles.Right, .Location = New Point(340, 470)}
-        Dim cancel As New Button() With {.Text = "Abbrechen", .DialogResult = DialogResult.Cancel, .Anchor = AnchorStyles.Bottom Or AnchorStyles.Right, .Location = New Point(426, 470)}
+        ' Buttonleiste unten
+        Dim ok As New Button() With {.Text = "OK", .DialogResult = DialogResult.OK}
+        Dim cancel As New Button() With {.Text = "Abbrechen", .DialogResult = DialogResult.Cancel}
+        Dim bar As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 62, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(24, 12, 24, 12)}
+        bar.Controls.Add(cancel)
+        bar.Controls.Add(ok)
         AcceptButton = ok
         CancelButton = cancel
-        Controls.Add(ok)
-        Controls.Add(cancel)
         Controls.Add(tl)
-        tl.SendToBack()
-        tl.Dock = DockStyle.Top
-        tl.Height = 450
+        Controls.Add(bar)
+        tl.BringToFront()
 
         Dim s = Program.Settings
         _chkAuto.Checked = s.AutotextEnabled
@@ -77,12 +88,31 @@ Friend Class SettingsForm
         _txtExcluded.Text = String.Join(vbCrLf, s.ExcludedApps)
 
         AddHandler ok.Click, Sub() Apply()
+        Theme.Apply(Me)
     End Sub
 
-    Private Sub AddRow(tl As TableLayoutPanel, row As Integer, caption As String, ctrl As Control)
-        tl.Controls.Add(New Label() With {.Text = caption, .AutoSize = True, .Margin = New Padding(0, 6, 10, 0)}, 0, row)
+    ' Abschnittsüberschrift über beide Spalten
+    Private Shared Sub AddSection(tl As TableLayoutPanel, ByRef row As Integer, caption As String)
+        Dim l As New Label() With {.Text = caption, .AutoSize = True, .Font = Theme.SectionFont, .Margin = New Padding(0, 14, 0, 4)}
+        tl.Controls.Add(l, 0, row)
+        tl.SetColumnSpan(l, 2)
+        row += 1
+    End Sub
+
+    ' Kontrollkästchen über beide Spalten
+    Private Shared Sub AddCheck(tl As TableLayoutPanel, ByRef row As Integer, c As CheckBox)
+        tl.Controls.Add(c, 0, row)
+        tl.SetColumnSpan(c, 2)
+        row += 1
+    End Sub
+
+    Private Shared Sub AddRow(tl As TableLayoutPanel, ByRef row As Integer, caption As String, ctrl As Control)
+        tl.Controls.Add(New Label() With {.Text = caption, .AutoSize = True, .Margin = New Padding(0, 6, 16, 0)}, 0, row)
+        If TypeOf ctrl Is TextBox Then ctrl = Theme.WrapInput(CType(ctrl, TextBox))
         ctrl.Dock = DockStyle.Fill
+        ctrl.Margin = New Padding(0, 2, 0, 2)
         tl.Controls.Add(ctrl, 1, row)
+        row += 1
     End Sub
 
     Private Sub Apply()

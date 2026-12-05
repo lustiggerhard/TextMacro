@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Form1.vb
-' Version : 1.2.0
+' Version : 1.3.1
+' Verlauf : 1.3.1 (2026-12-05) Textfelder mit Innenabstand (Theme.WrapInput)
+' Verlauf : 1.3.0 (2026-12-05) Neues Design: Theme (hell/dunkel), Baum mit Symbolen, Editor mit Beschriftung ueber den Feldern und Titelzeile
 ' Verlauf : 1.2.0 (2026-12-04) Baumhandling: neue Eintraege an der gewaehlten Stelle, Kontextmenue, Drag und Drop davor/darin/danach mit Markierung, Entf-Taste
 ' Verlauf : 1.1.0 (2026-12-04) Feld "Nur in Anwendung" (AllowedApps) mit Prozessauswahl; Hilfe > Makros als nicht-modales Fenster
 ' Verlauf : 1.0.0 (2026-12-04) Erstversion: Phrasenbaum, Editor, Drag und Drop
@@ -20,6 +22,9 @@ Public Class Form1
     Private ReadOnly _txtApps As New TextBox()
     Private ReadOnly _txtContent As New TextBox()
     Private ReadOnly _lblStatus As New ToolStripStatusLabel()
+    Private ReadOnly _lblTitle As New Label() With {.AutoSize = True, .Font = Theme.TitleFont, .Margin = New Padding(0)}
+    Private ReadOnly _lblKind As New Label() With {.AutoSize = True, .Tag = "muted", .Margin = New Padding(0, 2, 0, 6)}
+    Private ReadOnly _images As ImageList = Theme.BuildTreeImages()
     Private ReadOnly _saveTimer As New Timer() With {.Interval = 500}
     Private _loading As Boolean
     Private _dirty As Boolean
@@ -40,13 +45,13 @@ Public Class Form1
     Private Sub BuildUi()
         Text = "TextMacros"
         Icon = TrayContext.AppIcon
-        ClientSize = New Size(960, 600)
-        MinimumSize = New Size(720, 420)
+        ClientSize = New Size(1040, 660)
+        MinimumSize = New Size(780, 460)
         StartPosition = FormStartPosition.CenterScreen
-        Font = New Font("Segoe UI", 9.5F)
+        Font = Theme.UiFont
 
         ' Menü
-        Dim menu As New MenuStrip()
+        Dim menu As New MenuStrip() With {.Padding = New Padding(6, 3, 6, 3)}
         Dim mFile As New ToolStripMenuItem("&Datei")
         mFile.DropDownItems.Add("Fenster &schließen", Nothing, Sub() Hide())
         mFile.DropDownItems.Add("TextMacros &beenden", Nothing, Sub() Program.Tray.ExitApp())
@@ -58,20 +63,28 @@ Public Class Form1
         MainMenuStrip = menu
 
         ' Werkzeugleiste
-        Dim tools As New ToolStrip() With {.GripStyle = ToolStripGripStyle.Hidden}
-        tools.Items.Add("Neue Phrase", Nothing, Sub() AddItem(False))
-        tools.Items.Add("Neuer Ordner", Nothing, Sub() AddItem(True))
-        tools.Items.Add("Löschen", Nothing, Sub() DeleteSelected())
+        Dim tools As New ToolStrip() With {.GripStyle = ToolStripGripStyle.Hidden, .Padding = New Padding(10, 4, 10, 6)}
+        Dim bNew = tools.Items.Add("Neue Phrase", Nothing, Sub() AddItem(False))
+        Dim bFolder = tools.Items.Add("Neuer Ordner", Nothing, Sub() AddItem(True))
+        Dim bDel = tools.Items.Add("Löschen", Nothing, Sub() DeleteSelected())
+        For Each b As ToolStripItem In New ToolStripItem() {bNew, bFolder, bDel}
+            b.Padding = New Padding(10, 5, 10, 5)
+        Next
 
-        Dim status As New StatusStrip()
+        Dim status As New StatusStrip() With {.SizingGrip = False}
         status.Items.Add(_lblStatus)
 
         ' Baum
         _tree.Dock = DockStyle.Fill
         _tree.HideSelection = False
         _tree.AllowDrop = True
-        _tree.ShowLines = True
-        _tree.ItemHeight = 24
+        _tree.ShowLines = False
+        _tree.ShowRootLines = True
+        _tree.FullRowSelect = True
+        _tree.HotTracking = True
+        _tree.ItemHeight = 30
+        _tree.Indent = 22
+        _tree.ImageList = _images
         AddHandler _tree.AfterSelect, Sub(s As Object, e As TreeViewEventArgs) ShowItem(TryCast(e.Node.Tag, PhraseItem))
         AddHandler _tree.ItemDrag, Sub(s As Object, e As ItemDragEventArgs)
                                        _dragNode = TryCast(e.Item, TreeNode)
@@ -88,43 +101,57 @@ Public Class Form1
                                       End If
                                   End Sub
         Dim ctx As New ContextMenuStrip()
+        Theme.StyleMenu(ctx)
         AddHandler ctx.Opening, Sub(s As Object, e As ComponentModel.CancelEventArgs) BuildTreeMenu(ctx)
         _tree.ContextMenuStrip = ctx
         _split.Dock = DockStyle.Fill
+        _split.SplitterWidth = 1
+        _split.Panel1.Padding = New Padding(6, 8, 0, 8)
         _split.Panel1.Controls.Add(_tree)
 
-        ' Editor
-        Dim tl As New TableLayoutPanel() With {.Dock = DockStyle.Fill, .ColumnCount = 2, .Padding = New Padding(10)}
-        tl.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
-        tl.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F))
-        AddRow(tl, "Name", _txtName, False)
-        AddRow(tl, "Abkürzung", _txtAbbr, False)
-        AddRow(tl, "Hotkey", _txtHotkey, False)
-        AddRow(tl, "Beschreibung", _txtDesc, False)
+        ' Editor: Titelzeile, danach Felder mit Beschriftung darüber
+        Dim ed As New TableLayoutPanel() With {.Dock = DockStyle.Fill, .ColumnCount = 1, .Padding = New Padding(28, 22, 28, 16)}
+        ed.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F))
+        AddEditorRow(ed, _lblTitle, False)
+        AddEditorRow(ed, _lblKind, False)
+        AddEditorRow(ed, Field("Name", _txtName, False), False)
+        Dim pair As New TableLayoutPanel() With {.ColumnCount = 2, .AutoSize = True, .Margin = New Padding(0)}
+        pair.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
+        pair.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
+        Dim fAbbr = Field("Abkürzung", _txtAbbr, False)
+        fAbbr.Margin = New Padding(0, 0, 8, 0)
+        fAbbr.Dock = DockStyle.Fill
+        Dim fKey = Field("Hotkey", _txtHotkey, False)
+        fKey.Margin = New Padding(8, 0, 0, 0)
+        fKey.Dock = DockStyle.Fill
+        pair.Controls.Add(fAbbr, 0, 0)
+        pair.Controls.Add(fKey, 1, 0)
+        AddEditorRow(ed, pair, False)
+        AddEditorRow(ed, Field("Beschreibung", _txtDesc, False), False)
         ' Anwendungsbindung: exe-Namen getrennt durch ; (leer = überall)
-        Dim appPanel As New Panel() With {.Height = _txtApps.PreferredHeight + 2}
-        Dim btnApps As New Button() With {.Text = "Prozess …", .Dock = DockStyle.Right, .AutoSize = True}
-        _txtApps.Dock = DockStyle.Fill
-        appPanel.Controls.Add(_txtApps)
+        Dim appPanel As New Panel() With {.Height = Theme.UiFont.Height + 16}
+        Dim btnApps As New Button() With {.Text = "Prozess …", .Dock = DockStyle.Right}
+        Dim appBox = Theme.WrapInput(_txtApps)
+        appBox.Dock = DockStyle.Fill
+        appPanel.Controls.Add(appBox)
         appPanel.Controls.Add(btnApps)
         AddHandler btnApps.Click, Sub() PickProcess(btnApps)
-        AddRow(tl, "Nur in Anwendung", appPanel, False)
+        AddEditorRow(ed, Field("Nur in Anwendung (leer = überall)", appPanel, False), False)
         _txtContent.Multiline = True
         _txtContent.ScrollBars = ScrollBars.Both
         _txtContent.WordWrap = False
         _txtContent.AcceptsReturn = True
         _txtContent.AcceptsTab = True
-        _txtContent.Font = New Font("Consolas", 10.5F)
-        AddRow(tl, "Inhalt", _txtContent, True)
+        _txtContent.Font = Theme.MonoFont
+        AddEditorRow(ed, Field("Inhalt", _txtContent, True), True)
         Dim hint As New Label() With {
             .AutoSize = True,
-            .ForeColor = SystemColors.GrayText,
+            .Tag = "muted",
+            .Margin = New Padding(0, 8, 0, 0),
             .Text = "Makros: {date} {time} {datetime} {clipboard} {user} {machine} {newline} {tab} {cursor} {input:Frage}  (Hilfe > Makros)"
         }
-        tl.RowCount += 1
-        tl.RowStyles.Add(New RowStyle(SizeType.AutoSize))
-        tl.Controls.Add(hint, 1, tl.RowCount - 1)
-        _split.Panel2.Controls.Add(tl)
+        AddEditorRow(ed, hint, False)
+        _split.Panel2.Controls.Add(ed)
 
         Controls.Add(_split)
         Controls.Add(status)
@@ -136,6 +163,11 @@ Public Class Form1
         Next
         AddHandler _txtHotkey.TextChanged, Sub() FieldChanged()
         AddHandler _saveTimer.Tick, Sub() FlushSave()
+
+        ' Design anwenden (nach dem Aufbau), danach die Bereiche des Teilers einfärben
+        Theme.Apply(Me)
+        _split.Panel1.BackColor = Theme.Surface
+        _split.Panel2.BackColor = Theme.Back
     End Sub
 
     Protected Overrides Sub OnLoad(e As EventArgs)
@@ -143,21 +175,34 @@ Public Class Form1
         _split.SplitterDistance = 300
     End Sub
 
-    Private Sub AddRow(tl As TableLayoutPanel, caption As String, ctrl As Control, fill As Boolean)
+    ' Zeile an die Editor-Tabelle anhängen (fill = Zeile füllt den Restplatz)
+    Private Shared Sub AddEditorRow(tl As TableLayoutPanel, ctrl As Control, fill As Boolean)
         Dim r = tl.RowCount
         tl.RowCount += 1
         tl.RowStyles.Add(If(fill, New RowStyle(SizeType.Percent, 100.0F), New RowStyle(SizeType.AutoSize)))
-        Dim lbl As New Label() With {.Text = caption, .AutoSize = True, .Margin = New Padding(0, 6, 10, 0)}
         ctrl.Dock = DockStyle.Fill
-        tl.Controls.Add(lbl, 0, r)
-        tl.Controls.Add(ctrl, 1, r)
+        tl.Controls.Add(ctrl, 0, r)
     End Sub
+
+    ' Feld mit Beschriftung darüber
+    Private Shared Function Field(caption As String, ctrl As Control, fill As Boolean) As TableLayoutPanel
+        Dim t As New TableLayoutPanel() With {.ColumnCount = 1, .RowCount = 2, .Margin = New Padding(0), .AutoSize = Not fill}
+        t.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F))
+        t.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+        t.RowStyles.Add(If(fill, New RowStyle(SizeType.Percent, 100.0F), New RowStyle(SizeType.AutoSize)))
+        Dim l As New Label() With {.Text = caption, .AutoSize = True, .Tag = "muted", .Margin = New Padding(0, 12, 0, 4)}
+        If TypeOf ctrl Is TextBox Then ctrl = Theme.WrapInput(CType(ctrl, TextBox))
+        ctrl.Dock = DockStyle.Fill
+        ctrl.Margin = New Padding(0)
+        t.Controls.Add(l, 0, 0)
+        t.Controls.Add(ctrl, 0, 1)
+        Return t
+    End Function
 
     ' ---------- Baum ----------
 
     Private Shared Function NodeText(item As PhraseItem) As String
-        Dim n = If(String.IsNullOrWhiteSpace(item.Name), "(ohne Namen)", item.Name)
-        Return If(item.IsFolder, "📁 " & n, n)
+        Return If(String.IsNullOrWhiteSpace(item.Name), "(ohne Namen)", item.Name)
     End Function
 
     Private Sub RebuildTree(select_ As PhraseItem)
@@ -186,7 +231,7 @@ Public Class Form1
 
     Private Sub AddNodes(nodes As TreeNodeCollection, parent As PhraseItem, expanded As HashSet(Of String))
         For Each c In parent.Children
-            Dim n As New TreeNode(NodeText(c)) With {.Tag = c}
+            Dim n As New TreeNode(NodeText(c)) With {.Tag = c, .ImageIndex = If(c.IsFolder, 0, 1), .SelectedImageIndex = If(c.IsFolder, 0, 1)}
             nodes.Add(n)
             If c.IsFolder Then
                 AddNodes(n.Nodes, c, expanded)
@@ -380,6 +425,8 @@ Public Class Form1
         _txtHotkey.Text = If(isPhrase, item.Hotkey, "")
         _txtApps.Text = If(isPhrase, item.AllowedApps, "")
         _txtContent.Text = If(isPhrase, item.Content, "")
+        _lblTitle.Text = If(has, NodeText(item), "Keine Auswahl")
+        _lblKind.Text = If(has, If(item.IsFolder, "Ordner", "Phrase"), "Wähle links eine Phrase oder lege eine neue an")
         _loading = False
         UpdateStatus()
     End Sub
@@ -396,6 +443,7 @@ Public Class Form1
         End If
         Dim n = FindNode(_tree.Nodes, _selected)
         If n IsNot Nothing Then n.Text = NodeText(_selected)
+        _lblTitle.Text = NodeText(_selected)
         _dirty = True
         _saveTimer.Stop()
         _saveTimer.Start()
@@ -433,6 +481,7 @@ Public Class Form1
             Distinct(StringComparer.OrdinalIgnoreCase).
             OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).ToList()
         Dim cm As New ContextMenuStrip()
+        Theme.StyleMenu(cm)
         For Each n In names
             Dim name = n
             cm.Items.Add(name, Nothing, Sub()
