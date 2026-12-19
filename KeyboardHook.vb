@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : KeyboardHook.vb
-' Version : 1.3.0
+' Version : 1.3.1
+' Verlauf : 1.3.1 (2026-12-19) Diagnose-Log (Diag.Log) fuer Semikolon/Komma-Tasten, Ausloesung und ignorierte Tasten
 ' Verlauf : 1.3.0 (2026-12-05) Wartendes Kuerzel (Anfang eines laengeren) loest nach PendingDelayMs ohne weitere Eingabe aus
 ' Verlauf : 1.2.0 (2026-12-05) Sofort-Modus: Kuerzel, das Anfang eines laengeren Kuerzels ist, wartet auf Leertaste/Enter/Tab bzw. die Vervollstaendigung des laengeren Kuerzels
 ' Verlauf : 1.1.0 (2026-12-04) BlockUntil: echte (nicht injizierte) Modifier-Tasten waehrend einer Phrasenausfuehrung unterdrueckt (gehaltene Tasten wiederholen sich sonst und verfaelschen Home/Pfeiltasten)
@@ -84,6 +85,10 @@ Friend Class KeyboardHook
                 If (bk.flags And Native.LLKHF_INJECTED) = 0UI AndAlso IsModifierVk(CInt(bk.vkCode)) Then Return New IntPtr(1)
             End If
         End If
+        If nCode >= 0 AndAlso Suspended AndAlso wParam.ToInt32() = Native.WM_KEYDOWN Then
+            Dim sk = Marshal.PtrToStructure(Of Native.KBDLLHOOKSTRUCT)(lParam)
+            If (sk.flags And Native.LLKHF_INJECTED) = 0UI Then Diag.Log("Taste ignoriert: Hook suspendiert vk=" & sk.vkCode)
+        End If
         If nCode >= 0 AndAlso Enabled AndAlso Not Suspended Then
             Dim msg = wParam.ToInt32()
             If msg = Native.WM_KEYDOWN OrElse msg = Native.WM_SYSKEYDOWN Then
@@ -136,9 +141,11 @@ Friend Class KeyboardHook
 
         Dim ch = Native.TranslateKey(vk, scan)
         If ch = "" Then
+            Diag.Log("Taste ohne Zeichen vk=" & vk & " scan=" & scan)
             _buf.Clear()
             Return
         End If
+        If ch = ";" OrElse ch = "," Then Diag.Log("Taste vk=" & vk & " scan=" & scan & " zeichen=" & ch & " shift=" & Native.IsDown(&H10) & " puffer=" & _buf.Length)
         Dim c = ch(0)
 
         If Char.IsWhiteSpace(c) Then
@@ -193,6 +200,7 @@ Friend Class KeyboardHook
             End If
             Dim item = Abbreviations(best)
             _buf.Clear()
+            Diag.Log("Expand '" & best & "'")
             RaiseEvent Expand(item, best.Length, Nothing, 0)
         End If
     End Sub

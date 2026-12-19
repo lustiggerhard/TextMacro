@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : TrayContext.vb
-' Version : 1.3.1
+' Version : 1.3.2
+' Verlauf : 1.3.2 (2026-12-19) Diagnose-Log (Diag.Log) in Expansion und Einfuegen
 ' Verlauf : 1.3.1 (2026-12-05) Haekchen im Tray-Menue (Theme.StyleMenu mit Check-Rand)
 ' Verlauf : 1.3.0 (2026-12-05) Menues im neuen Design (Theme.StyleMenu)
 ' Verlauf : 1.2.1 (2026-12-05) Tooltip: Liste statt Popup
@@ -147,20 +148,35 @@ Friend Class TrayContext
     End Sub
 
     Private Sub RunExpansion(item As PhraseItem, deleteCount As Integer, trailing As String, trailingVk As Integer)
-        If Native.ForegroundIsOwnProcess() Then Return
+        If Native.ForegroundIsOwnProcess() Then
+            Diag.Log("Expansion verworfen: eigenes Fenster im Vordergrund")
+            Return
+        End If
         Dim exe = Native.ForegroundProcessName()
-        If Program.Settings.ExcludedApps.Any(Function(a) String.Equals(a.Trim(), exe, StringComparison.OrdinalIgnoreCase)) Then Return
-        If Not item.IsAllowedIn(exe) Then Return
+        If Program.Settings.ExcludedApps.Any(Function(a) String.Equals(a.Trim(), exe, StringComparison.OrdinalIgnoreCase)) Then
+            Diag.Log("Expansion verworfen: Anwendung ausgeschlossen " & exe)
+            Return
+        End If
+        If Not item.IsAllowedIn(exe) Then
+            Diag.Log("Expansion verworfen: nicht erlaubt in " & exe)
+            Return
+        End If
         RunInsert(item.Content, deleteCount, trailing, trailingVk)
     End Sub
 
     Private Async Sub RunInsert(content As String, deleteCount As Integer, trailing As String, trailingVk As Integer)
-        If _busy Then Return
+        If _busy Then
+            Diag.Log("Einfuegen uebersprungen: busy")
+            Return
+        End If
         _busy = True
         _hook.Suspended = True
+        Diag.Log("Einfuegen Start loeschen=" & deleteCount)
         Try
             Await Inserter.InsertAsync(content, deleteCount, trailing, trailingVk)
+            Diag.Log("Einfuegen Ende")
         Catch ex As Exception
+            Diag.Log("Einfuegen Fehler: " & ex.Message)
             _notify.ShowBalloonTip(4000, "TextMacros", ex.Message, ToolTipIcon.Error)
         Finally
             KeyboardHook.BlockUntil = 0

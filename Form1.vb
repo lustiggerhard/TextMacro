@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Form1.vb
-' Version : 1.3.1
+' Version : 1.3.2
+' Verlauf : 1.3.2 (2026-12-05) Einstellungen hinter Zahnrad in der letzten Zeile des linken Bereichs, Menue Extras entfernt
 ' Verlauf : 1.3.1 (2026-12-05) Textfelder mit Innenabstand (Theme.WrapInput)
 ' Verlauf : 1.3.0 (2026-12-05) Neues Design: Theme (hell/dunkel), Baum mit Symbolen, Editor mit Beschriftung ueber den Feldern und Titelzeile
 ' Verlauf : 1.2.0 (2026-12-04) Baumhandling: neue Eintraege an der gewaehlten Stelle, Kontextmenue, Drag und Drop davor/darin/danach mit Markierung, Entf-Taste
@@ -55,11 +56,9 @@ Public Class Form1
         Dim mFile As New ToolStripMenuItem("&Datei")
         mFile.DropDownItems.Add("Fenster &schließen", Nothing, Sub() Hide())
         mFile.DropDownItems.Add("TextMacros &beenden", Nothing, Sub() Program.Tray.ExitApp())
-        Dim mExtras As New ToolStripMenuItem("&Extras")
-        mExtras.DropDownItems.Add("&Einstellungen …", Nothing, Sub() OpenSettings())
         Dim mHelp As New ToolStripMenuItem("&Hilfe")
         mHelp.DropDownItems.Add("&Makros", Nothing, Sub() HelpForm.ShowHelp())
-        menu.Items.AddRange({mFile, mExtras, mHelp})
+        menu.Items.AddRange({mFile, mHelp})
         MainMenuStrip = menu
 
         ' Werkzeugleiste
@@ -108,6 +107,25 @@ Public Class Form1
         _split.SplitterWidth = 1
         _split.Panel1.Padding = New Padding(6, 8, 0, 8)
         _split.Panel1.Controls.Add(_tree)
+
+        ' Letzte Zeile des linken Bereichs: Zahnrad mit Menue (Einstellungen)
+        Dim gearBar As New Panel() With {.Dock = DockStyle.Bottom, .Height = 36}
+        Dim gearMenu As New ContextMenuStrip()
+        Theme.StyleMenu(gearMenu)
+        gearMenu.Items.Add("&Einstellungen …", Nothing, Sub() OpenSettings())
+        Dim btnGear As New Button() With {
+            .Text = ChrW(&H2699),
+            .Font = New Font("Segoe UI Symbol", 13.0F),
+            .Dock = DockStyle.Left,
+            .Width = 40,
+            .FlatStyle = FlatStyle.Flat,
+            .TabStop = False,
+            .Cursor = Cursors.Hand
+        }
+        btnGear.FlatAppearance.BorderSize = 0
+        AddHandler btnGear.Click, Sub(s2 As Object, e2 As EventArgs) gearMenu.Show(btnGear, New Point(0, 0), ToolStripDropDownDirection.AboveRight)
+        gearBar.Controls.Add(btnGear)
+        _split.Panel1.Controls.Add(gearBar)
 
         ' Editor: Titelzeile, danach Felder mit Beschriftung darüber
         Dim ed As New TableLayoutPanel() With {.Dock = DockStyle.Fill, .ColumnCount = 1, .Padding = New Padding(28, 22, 28, 16)}

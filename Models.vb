@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Models.vb
-' Version : 1.0.6
+' Version : 1.0.7
+' Verlauf : 1.0.7 (2026-12-05) Daten (phrases.json, settings.json) im Programmverzeichnis statt %APPDATA%, einmalige Uebernahme alter Daten
 ' Verlauf : 1.0.6 (2026-12-05) Kommentare: Popup-Liste durch Tray-Phrasenliste ersetzt
 ' Verlauf : 1.0.5 (2026-12-04) AppSettings.CopySelection
 ' Verlauf : 1.0.4 (2026-12-04) AppSettings.TypeText (Standard: Text per Tastatur tippen)
@@ -85,17 +86,34 @@ Public Class AppSettings
     End Sub
 End Class
 
-' Phrasenspeicher (phrases.json unter %APPDATA%\TextMacros)
+' Phrasenspeicher (phrases.json im Programmverzeichnis)
 Public Class PhraseStore
     Public Property Root As PhraseItem = New PhraseItem With {.Name = "Root", .IsFolder = True}
 
-    Public Shared ReadOnly DataDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TextMacros")
+    ' Datenordner = Verzeichnis der exe (portable)
+    Public Shared ReadOnly DataDir As String = InitDataDir()
     Public Shared ReadOnly Opts As New JsonSerializerOptions With {
         .WriteIndented = True,
         .PropertyNameCaseInsensitive = True,
         .Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     }
     Private Shared ReadOnly FilePath As String = Path.Combine(DataDir, "phrases.json")
+
+    ' Programmverzeichnis ermitteln; alte Dateien aus %APPDATA%\TextMacros einmalig uebernehmen
+    Private Shared Function InitDataDir() As String
+        Dim dir As String = Path.GetDirectoryName(Environment.ProcessPath)
+        If String.IsNullOrEmpty(dir) Then dir = AppContext.BaseDirectory
+        Try
+            Dim oldDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TextMacros")
+            For Each fn As String In {"phrases.json", "settings.json"}
+                Dim src As String = Path.Combine(oldDir, fn)
+                Dim dst As String = Path.Combine(dir, fn)
+                If File.Exists(src) AndAlso Not File.Exists(dst) Then File.Copy(src, dst)
+            Next
+        Catch
+        End Try
+        Return dir
+    End Function
 
     Public Event Changed As EventHandler
 
