@@ -1,7 +1,9 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : Form1.vb
-' Version : 1.3.2
+' Version : 1.3.4
+' Verlauf : 1.3.4 (2026-12-19) Startgroesse 1100x860, Mindestgroesse 860x760
+' Verlauf : 1.3.3 (2026-12-19) Fenster hoeher (Startgroesse 1100x780, Mindestgroesse 860x700), damit das Inhaltsfeld sichtbar ist
 ' Verlauf : 1.3.2 (2026-12-05) Einstellungen hinter Zahnrad in der letzten Zeile des linken Bereichs, Menue Extras entfernt
 ' Verlauf : 1.3.1 (2026-12-05) Textfelder mit Innenabstand (Theme.WrapInput)
 ' Verlauf : 1.3.0 (2026-12-05) Neues Design: Theme (hell/dunkel), Baum mit Symbolen, Editor mit Beschriftung ueber den Feldern und Titelzeile
@@ -46,8 +48,8 @@ Public Class Form1
     Private Sub BuildUi()
         Text = "TextMacros"
         Icon = TrayContext.AppIcon
-        ClientSize = New Size(1040, 660)
-        MinimumSize = New Size(780, 460)
+        ClientSize = New Size(1100, 860)
+        MinimumSize = New Size(860, 760)
         StartPosition = FormStartPosition.CenterScreen
         Font = Theme.UiFont
 

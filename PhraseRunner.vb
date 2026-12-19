@@ -1,7 +1,8 @@
 ﻿' ==============================================================================
 ' Projekt : N24_TextMacros
 ' Datei   : PhraseRunner.vb
-' Version : 1.0.10
+' Version : 1.0.11
+' Verlauf : 1.0.11 (2026-12-19) {input:...} ueber eigenen Dialog (InputDialog) statt VB-InputBox, der hinter anderen Fenstern haengen blieb
 ' Verlauf : 1.0.10 (2026-12-05) Kommentar: Hotkey/Phrasenliste statt Popup
 ' Verlauf : 1.0.9 (2026-12-04) Markierter Text wird beim Ausloesen per Hotkey/Popup in die Zwischenablage kopiert und bleibt dort
 ' Verlauf : 1.0.8 (2026-12-04) {#clipboard -copy/-cut} ueberschreibt die Zwischenablage dauerhaft (kein Wiederherstellen)
@@ -55,7 +56,7 @@ Friend Class PhraseRunner
         Dim asked = False
         For Each n In nodes
             If n.IsMacro AndAlso n.Legacy AndAlso n.Text = "input" Then
-                n.Value = Microsoft.VisualBasic.Interaction.InputBox(If(String.IsNullOrEmpty(n.Arg), "Eingabe", n.Arg), "TextMacros")
+                n.Value = InputDialog.Ask(If(String.IsNullOrEmpty(n.Arg), "Eingabe", n.Arg))
                 asked = True
             End If
         Next
